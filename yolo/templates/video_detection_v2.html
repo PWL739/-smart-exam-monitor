@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频识别 v2 - YOLO智能检测系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* ========== 优化样式 ========== */
+        .optimized-card {
+            background: linear-gradient(145deg, rgba(25, 35, 55, 0.95) 0%, rgba(15, 23, 42, 0.98) 100%);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 255, 255, 0.25);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.4),
+                0 0 60px rgba(0, 255, 255, 0.05),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .optimized-card:hover {
+            border-color: rgba(0, 255, 255, 0.4);
+            box-shadow: 
+                0 12px 48px rgba(0, 0, 0, 0.5),
+                0 0 80px rgba(0, 255, 255, 0.08);
+            transform: translateY(-2px);
+        }
+
+        /* 上传区域优化 */
+        .upload-zone {
+            border: 2px dashed rgba(0, 255, 255, 0.4);
+            border-radius: 20px;
+            padding: 50px 40px;
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.03) 0%, rgba(0, 128, 255, 0.03) 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-zone::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .upload-zone:hover::before,
+        .upload-zone.dragover::before {
+            left: 100%;
+        }
+
+        .upload-zone:hover {
+            border-color: #00ffff;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.08) 0%, rgba(0, 128, 255, 0.05) 100%);
+        }
+
+        .upload-zone.dragover {
+            border-color: #00ffff;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.15) 0%, rgba(0, 128, 255, 0.1) 100%);
+            transform: scale(1.01);
+        }
+
+        .upload-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.2) 0%, rgba(0, 128, 255, 0.1) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.4s ease;
+        }
+
+        .upload-zone:hover .upload-icon {
+            transform: scale(1.1) rotate(5deg);
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.3) 0%, rgba(0, 128, 255, 0.2) 100%);
+        }
+
+        .upload-icon svg {
+            width: 40px;
+            height: 40px;
+            color: #00ffff;
+        }
+
+        /* 按钮组优化 */
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .btn-optimized {
+            padding: 14px 32px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-optimized::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .btn-optimized:hover::before {
+            left: 100%;
+        }
+
+        .btn-start-optimized {
+            background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
+            color: white;
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-start-optimized:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 8px 30px rgba(16, 185, 129, 0.5);
+        }
+
+        .btn-preview-optimized {
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.15) 0%, rgba(0, 128, 255, 0.1) 100%);
+            border: 1px solid rgba(0, 255, 255, 0.4);
+            color: #00ffff;
+        }
+
+        .btn-preview-optimized:hover:not(:disabled) {
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.25) 0%, rgba(0, 128, 255, 0.2) 100%);
+            transform: translateY(-2px);
+        }
+
+        .btn-result-optimized {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.2) 0%, rgba(139, 69, 219, 0.15) 100%);
+            border: 1px solid rgba(168, 85, 247, 0.4);
+            color: #c084fc;
+        }
+
+        .btn-result-optimized:hover:not(:disabled) {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.3) 0%, rgba(139, 69, 219, 0.25) 100%);
+            transform: translateY(-2px);
+        }
+
+        .btn-stop-optimized {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.15) 100%);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #f87171;
+        }
+
+        .btn-stop-optimized:hover:not(:disabled) {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.35) 0%, rgba(220, 38, 38, 0.25) 100%);
+            transform: translateY(-2px);
+        }
+
+        .btn-optimized:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* 参数表单优化 */
+        .params-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .param-group {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(0, 255, 255, 0.15);
+            border-radius: 15px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .param-group:hover {
+            border-color: rgba(0, 255, 255, 0.3);
+            background: rgba(15, 23, 42, 0.8);
+        }
+
+        .param-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            color: #94a3b8;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .param-label .icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.2) 0%, rgba(0, 128, 255, 0.1) 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .param-label .icon svg {
+            width: 16px;
+            height: 16px;
+            color: #00ffff;
+        }
+
+        /* 滑块优化 */
+        .slider-container {
+            position: relative;
+        }
+
+        .slider-track {
+            width: 100%;
+            height: 8px;
+            background: rgba(0, 255, 255, 0.1);
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .slider-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background: linear-gradient(90deg, #00ffff, #0080ff);
+            border-radius: 4px;
+            transition: width 0.1s ease;
+        }
+
+        .slider-value-badge {
+            position: absolute;
+            top: -8px;
+            right: 0;
+            background: linear-gradient(135deg, #00ffff 0%, #0080ff 100%);
+            color: #0a0e27;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 700;
+            box-shadow: 0 4px 15px rgba(0, 255, 255, 0.4);
+        }
+
+        /* 视频区域优化 */
+        .video-display-area {
+            background: #0a0e17;
+            border-radius: 16px;
+            border: 2px solid rgba(0, 255, 255, 0.2);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .video-tabs {
+            display: flex;
+            background: rgba(15, 23, 42, 0.8);
+            border-bottom: 1px solid rgba(0, 255, 255, 0.2);
+        }
+
+        .video-tab {
+            flex: 1;
+            padding: 16px;
+            text-align: center;
+            color: #64748b;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+
+        .video-tab:hover {
+            color: #94a3b8;
+            background: rgba(0, 255, 255, 0.05);
+        }
+
+        .video-tab.active {
+            color: #00ffff;
+            border-bottom-color: #00ffff;
+            background: rgba(0, 255, 255, 0.1);
+        }
+
+        .video-content {
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .video-placeholder-optimized {
+            text-align: center;
+            padding: 60px 40px;
+        }
+
+        .video-placeholder-optimized svg {
+            width: 100px;
+            height: 100px;
+            color: #334155;
+            margin-bottom: 20px;
+        }
+
+        .video-placeholder-optimized p {
+            color: #475569;
+            font-size: 16px;
+        }
+
+        .video-element {
+            width: 100%;
+            display: none;
+        }
+
+        .video-element.active {
+            display: block;
+        }
+
+        /* 日志区域优化 */
+        .log-panel {
+            background: linear-gradient(135deg, #0a0e17 0%, #0f172a 100%);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: rgba(0, 255, 255, 0.05);
+            border-bottom: 1px solid rgba(0, 255, 255, 0.1);
+        }
+
+        .log-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #00ffff;
+            font-weight: 600;
+        }
+
+        .log-body {
+            max-height: 280px;
+            overflow-y: auto;
+            padding: 15px 20px;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .log-entry {
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.03);
+            display: flex;
+            gap: 12px;
+            animation: logFadeIn 0.3s ease;
+        }
+
+        @keyframes logFadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .log-time {
+            color: #475569;
+            min-width: 80px;
+        }
+
+        .log-message { flex: 1; }
+
+        .log-info .log-message { color: #93c5fd; }
+        .log-success .log-message { color: #6ee7b7; }
+        .log-error .log-message { color: #fca5a5; }
+        .log-warning .log-message { color: #fbbf24; }
+
+        /* 进度条优化 */
+        .progress-container {
+            margin-top: 25px;
+            display: none;
+        }
+
+        .progress-container.active {
+            display: block;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .progress-track {
+            height: 12px;
+            background: rgba(0, 255, 255, 0.1);
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill-animated {
+            height: 100%;
+            background: linear-gradient(90deg, #00ffff, #0080ff, #00ffff);
+            background-size: 200% 100%;
+            border-radius: 6px;
+            transition: width 0.4s ease;
+            animation: progressShine 2s linear infinite;
+        }
+
+        @keyframes progressShine {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* 文件信息卡 */
+        .file-info-card {
+            display: none;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.1) 0%, rgba(0, 128, 255, 0.05) 100%);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            animation: slideIn 0.3s ease;
+        }
+
+        .file-info-card.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .file-details {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .file-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.3) 0%, rgba(0, 128, 255, 0.2) 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .file-icon svg {
+            width: 24px;
+            height: 24px;
+            color: #00ffff;
+        }
+
+        .file-meta {
+            flex: 1;
+        }
+
+        .file-name {
+            color: #e0e6ed;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .file-size {
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 255, 255, 0.3);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 255, 255, 0.5);
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .params-grid {
+                grid-template-columns: 1fr;
+            }
+            .action-buttons {
+                flex-direction: column;
+            }
+            .btn-optimized {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>🎯 YOLO检测</h2>
+                <p>智能目标检测系统 v2</p>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="{{ url_for('dashboard') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="14" width="7" height="7"></rect>
+                        <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
+                    仪表盘
+                </a></li>
+                <li><a href="{{ url_for('video_detection') }}" class="active">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                        <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                    </svg>
+                    视频识别
+                </a></li>
+                <li><a href="{{ url_for('detection_history') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    检测历史
+                </a></li>
+                <li><a href="{{ url_for('model_management') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                        <path d="M2 17l10 5 10-5"></path>
+                        <path d="M2 12l10 5 10-5"></path>
+                    </svg>
+                    模型管理
+                </a></li>
+                <li><a href="{{ url_for('metrics_display') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    指标展示
+                </a></li>
+            </ul>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <p class="username">{{ username }}</p>
+                    <p class="role">管理员</p>
+                </div>
+                <a href="{{ url_for('logout') }}" class="btn-logout">退出登录</a>
+            </div>
+        </aside>
+        
+        <main class="content-area">
+            <div class="page-header">
+                <h1>🎬 视频识别 v2</h1>
+                <p>上传视频文件进行目标检测 - 优化版界面</p>
+            </div>
+            
+            <!-- 上传区域 -->
+            <div class="optimized-card">
+                <div class="card-header">
+                    <h2>📁 上传视频</h2>
+                </div>
+                
+                <div id="alertMessage" class="alert" style="display: none;"></div>
+                
+                <div class="upload-zone" id="uploadArea">
+                    <input type="file" id="videoInput" accept="video/*" style="display: none;">
+                    <div class="upload-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                    </div>
+                    <p style="color: #94a3b8; margin-bottom: 10px; font-size: 16px;">拖拽视频文件到这里，或点击选择</p>
+                    <p style="color: #64748b; font-size: 13px;">支持格式：MP4, AVI, MOV, MKV, FLV, WMV</p>
+                    <button type="button" class="btn-optimized btn-preview-optimized" onclick="event.stopPropagation(); document.getElementById('videoInput').click()" style="margin-top: 20px;">
+                        选择文件
+                    </button>
+                </div>
+                
+                <div class="file-info-card" id="fileInfo">
+                    <div class="file-details">
+                        <div class="file-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                            </svg>
+                        </div>
+                        <div class="file-meta">
+                            <div class="file-name" id="selectedFileName"></div>
+                            <div class="file-size" id="selectedFileSize"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 检测参数 -->
+            <div class="optimized-card">
+                <div class="card-header">
+                    <h2>⚙️ 检测参数</h2>
+                </div>
+                
+                <div class="params-grid">
+                    <div class="param-group">
+                        <div class="param-label">
+                            <div class="icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                                    <path d="M2 17l10 5 10-5"></path>
+                                    <path d="M2 12l10 5 10-5"></path>
+                                </svg>
+                            </div>
+                            选择模型
+                        </div>
+                        <div class="select-wrapper">
+                            <select id="modelSelect">
+                                <option value="yolov5s.pt">yolov5s.pt (快速 - 推荐)</option>
+                                <option value="yolov5m.pt">yolov5m.pt (平衡)</option>
+                                <option value="yolov5l.pt">yolov5l.pt (精确)</option>
+                                <option value="yolov5x.pt">yolov5x.pt (最精确)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="param-group">
+                        <div class="param-label">
+                            <div class="icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                                </svg>
+                            </div>
+                            性能模式
+                        </div>
+                        <div class="select-wrapper">
+                            <select id="speedMode">
+                                <option value="fast">极速模式 (最快)</option>
+                                <option value="balanced" selected>平衡模式</option>
+                                <option value="quality">质量模式 (精确)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="param-group">
+                        <div class="param-label">
+                            <div class="icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                    <line x1="3" y1="9" x2="21" y2="9"></line>
+                                    <line x1="9" y1="21" x2="9" y2="9"></line>
+                                </svg>
+                            </div>
+                            跳帧检测
+                        </div>
+                        <div class="select-wrapper">
+                            <select id="vidStride">
+                                <option value="3">每3帧检测1次 (最快)</option>
+                                <option value="2" selected>每2帧检测1次</option>
+                                <option value="1">每帧都检测 (最慢)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="param-group">
+                        <div class="param-label">
+                            <div class="icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <path d="M12 6v6l4 2"></path>
+                                </svg>
+                            </div>
+                            置信度阈值
+                        </div>
+                        <div class="slider-container" style="padding-top: 10px;">
+                            <input type="range" id="confidenceSlider" min="1" max="100" value="25" 
+                                   style="width: 100%; accent-color: #00ffff;">
+                            <span class="slider-value-badge" id="confidenceValue">0.25</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button type="button" class="btn-optimized btn-start-optimized" id="startBtn" disabled>
+                        ▶️ 开始检测
+                    </button>
+                    <button type="button" class="btn-optimized btn-preview-optimized" id="previewBtn" disabled>
+                        👁️ 预览原视频
+                    </button>
+                    <button type="button" class="btn-optimized btn-result-optimized" id="viewResultBtn" disabled>
+                        📊 查看结果
+                    </button>
+                    <button type="button" class="btn-optimized btn-stop-optimized" id="stopBtn" disabled>
+                        ⏹️ 停止
+                    </button>
+                </div>
+                
+                <div class="progress-container" id="progressArea">
+                    <div class="progress-info">
+                        <span>检测进度</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill-animated" id="progressFill" style="width: 0%;"></div>
+                    </div>
+                <!-- 检测状态信息 -->
+                <div id="statusInfo" style="display:none; margin-top:15px; padding:12px 16px; background:rgba(0,255,255,0.05); border:1px solid rgba(0,255,255,0.2); border-radius:10px;">
+                    <div style="color:#94a3b8; font-size:13px;">
+                        <span>状态: </span><strong id="detectStatus" style="color:#00ffff;">-</strong>
+                        <span style="margin-left:20px;">结果路径: </span><strong id="resultPathDisplay" style="color:#6ee7b7; font-size:12px;">-</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 视频预览 -->
+            <div class="optimized-card">
+                <div class="card-header">
+                    <h2>📺 视频预览</h2>
+                </div>
+                
+                <div class="video-display-area">
+                    <div class="video-tabs">
+                        <div class="video-tab active" data-tab="original">原视频</div>
+                        <div class="video-tab" data-tab="result">检测结果</div>
+                    </div>
+                    
+                    <div class="video-content">
+                        <div class="video-tab-content active" id="originalTab">
+                            <div class="video-placeholder-optimized" id="originalPlaceholder">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                                </svg>
+                                <p>上传视频后显示预览</p>
+                            </div>
+                            <video id="originalVideo" class="video-element" controls></video>
+                        </div>
+                        
+                        <div class="video-tab-content" id="resultTab">
+                            <div class="video-placeholder-optimized" id="resultPlaceholder">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                                    <polyline points="17 6 23 6 23 12"></polyline>
+                                </svg>
+                                <p>检测完成后显示结果</p>
+                            </div>
+                            <video id="resultVideo" class="video-element" controls></video>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 检测统计 -->
+            <div class="optimized-card" id="resultStats" style="display:none;">
+                <div class="card-header">
+                    <h2>📊 检测统计</h2>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px;">
+                    <div style="text-align:center;padding:16px;background:rgba(0,255,255,0.05);border-radius:10px;">
+                        <div style="font-size:28px;font-weight:700;color:#00ffff;" id="statElectronic">0</div>
+                        <div style="font-size:13px;color:#94a3b8;margin-top:4px;">电子设备</div>
+                    </div>
+                    <div style="text-align:center;padding:16px;background:rgba(0,255,255,0.05);border-radius:10px;">
+                        <div style="font-size:28px;font-weight:700;color:#00ffff;" id="statPaper">0</div>
+                        <div style="font-size:13px;color:#94a3b8;margin-top:4px;">纸质文件</div>
+                    </div>
+                    <div style="text-align:center;padding:16px;background:rgba(0,255,255,0.05);border-radius:10px;">
+                        <div style="font-size:28px;font-weight:700;color:#00ffff;" id="statPeeking">0</div>
+                        <div style="font-size:13px;color:#94a3b8;margin-top:4px;">偷看</div>
+                    </div>
+                    <div style="text-align:center;padding:16px;background:rgba(0,255,255,0.05);border-radius:10px;">
+                        <div style="font-size:28px;font-weight:700;color:#00ffff;" id="statElse">0</div>
+                        <div style="font-size:13px;color:#94a3b8;margin-top:4px;">其他</div>
+                    </div>
+                    <div style="text-align:center;padding:16px;background:rgba(0,255,255,0.05);border-radius:10px;">
+                        <div style="font-size:28px;font-weight:700;color:#00ffff;" id="statWhisper">0</div>
+                        <div style="font-size:13px;color:#94a3b8;margin-top:4px;">低声说话</div>
+                    </div>
+                    <div style="text-align:center;padding:16px;background:rgba(0,255,255,0.05);border-radius:10px;">
+                        <div style="font-size:28px;font-weight:700;color:#00ffff;" id="statSignal">0</div>
+                        <div style="font-size:13px;color:#94a3b8;margin-top:4px;">特殊信号</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 系统日志 -->
+            <div class="optimized-card">
+                <div class="log-panel">
+                    <div class="log-header">
+                        <div class="log-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 18px; height: 18px;">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                            </svg>
+                            📜 系统日志
+                        </div>
+                        <button class="btn-optimized btn-stop-optimized" style="padding: 8px 15px; font-size: 13px;" onclick="clearLogs()">清空日志</button>
+                    </div>
+                    <div class="log-body" id="logContainer">
+                        <div class="log-entry log-info">
+                            <span class="log-time">[--:--:--]</span>
+                            <span class="log-message">等待上传视频...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let selectedFile = null;
+        let currentDetectionId = null;
+        let uploadedFilename = null;
+        let logPollingInterval = null;
+        let statusPollingInterval = null;
+
+        const uploadArea = document.getElementById('uploadArea');
+        const videoInput = document.getElementById('videoInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const selectedFileName = document.getElementById('selectedFileName');
+        const selectedFileSize = document.getElementById('selectedFileSize');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const previewBtn = document.getElementById('previewBtn');
+        const viewResultBtn = document.getElementById('viewResultBtn');
+        const confidenceSlider = document.getElementById('confidenceSlider');
+        const confidenceValue = document.getElementById('confidenceValue');
+        const alertMessage = document.getElementById('alertMessage');
+        const logContainer = document.getElementById('logContainer');
+
+        // Tab 切换
+        document.querySelectorAll('.video-tab').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.video-tab').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.video-tab-content').forEach(c => c.classList.remove('active'));
+                this.classList.add('active');
+                const tabContent = document.getElementById(this.dataset.tab + 'Tab');
+                tabContent.classList.add('active');
+                
+                if (this.dataset.tab === 'result') {
+                    const resultVideo = document.getElementById('resultVideo');
+                    if (resultVideo.src) {
+                        resultVideo.play().catch(e => {});
+                    }
+                }
+            });
+        });
+
+        // 置信度滑块
+        confidenceSlider.addEventListener('input', function() {
+            confidenceValue.textContent = (this.value / 100).toFixed(2);
+        });
+
+        // 上传区域事件
+        uploadArea.addEventListener('click', function(e) {
+            if (e.target !== videoInput) {
+                videoInput.click();
+            }
+        });
+
+        uploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            this.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            this.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            this.classList.remove('dragover');
+            
+            if (e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        videoInput.addEventListener('change', function(e) {
+            if (this.files.length > 0) {
+                handleFile(this.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            const validExtensions = ['mp4', 'avi', 'mov', 'mkv', 'flv', 'wmv'];
+            const extension = file.name.split('.').pop().toLowerCase();
+            
+            if (!validExtensions.includes(extension)) {
+                showAlert('不支持的文件格式，请上传视频文件', 'error');
+                return;
+            }
+            
+            selectedFile = file;
+            selectedFileName.textContent = file.name;
+            selectedFileSize.textContent = formatFileSize(file.size);
+            fileInfo.classList.add('active');
+            startBtn.disabled = false;
+            
+            const url = URL.createObjectURL(file);
+            document.getElementById('originalVideo').src = url;
+            document.getElementById('originalVideo').classList.add('active');
+            document.getElementById('originalPlaceholder').style.display = 'none';
+            
+            addLog('视频已选择: ' + file.name, 'info');
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // 开始检测
+        startBtn.addEventListener('click', async function() {
+            if (!selectedFile) {
+                showAlert('请先选择视频文件', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('video', selectedFile);
+            formData.append('model', document.getElementById('modelSelect').value);
+            formData.append('confidence', confidenceSlider.value / 100);
+            formData.append('speed_mode', document.getElementById('speedMode').value);
+            formData.append('vid_stride', document.getElementById('vidStride').value);
+
+            this.disabled = true;
+            this.textContent = '⏳ 上传中...';
+            document.getElementById('progressArea').classList.add('active');
+
+            try {
+                const response = await fetch('{{ url_for("upload_video") }}', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    currentDetectionId = result.detection_id;
+                    uploadedFilename = result.filename;
+                    
+                    addLog('视频上传成功', 'success');
+                    startDetection();
+                } else {
+                    showAlert(result.message || '上传失败', 'error');
+                    this.disabled = false;
+                    this.textContent = '▶️ 开始检测';
+                }
+            } catch (error) {
+                showAlert('网络错误，请稍后重试', 'error');
+                this.disabled = false;
+                this.textContent = '▶️ 开始检测';
+            }
+        });
+
+        async function startDetection() {
+            try {
+                const response = await fetch(`/start-detection/${currentDetectionId}`, {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    startBtn.disabled = true;
+                    startBtn.textContent = '🔄 检测中...';
+                    stopBtn.disabled = false;
+                    previewBtn.disabled = false;
+                    
+                    startLogPolling();
+                    startStatusPolling();
+                } else {
+                    showAlert(result.message, 'error');
+                    startBtn.disabled = false;
+                    startBtn.textContent = '▶️ 开始检测';
+                }
+            } catch (error) {
+                showAlert('网络错误', 'error');
+                startBtn.disabled = false;
+                startBtn.textContent = '▶️ 开始检测';
+            }
+        }
+
+        // 停止检测
+        stopBtn.addEventListener('click', async function() {
+            if (!currentDetectionId) return;
+
+            try {
+                const response = await fetch(`/stop-detection/${currentDetectionId}`, {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    addLog('检测已停止', 'info');
+                    stopBtn.disabled = true;
+                    startBtn.disabled = false;
+                    startBtn.textContent = '▶️ 开始检测';
+                    stopPolling();
+                } else {
+                    showAlert(result.message, 'error');
+                }
+            } catch (error) {
+                showAlert('网络错误', 'error');
+            }
+        });
+
+        // 预览
+        previewBtn.addEventListener('click', function() {
+            document.querySelector('[data-tab="original"]').click();
+            document.getElementById('originalVideo').play();
+        });
+
+        // 查看结果
+        viewResultBtn.addEventListener('click', function() {
+            document.querySelector('[data-tab="result"]').click();
+        });
+
+        // 日志轮询
+        function startLogPolling() {
+            logPollingInterval = setInterval(fetchLogs, 1000);
+        }
+
+        function startStatusPolling() {
+            statusPollingInterval = setInterval(fetchStatus, 2000);
+        }
+
+        function stopPolling() {
+            if (logPollingInterval) clearInterval(logPollingInterval);
+            if (statusPollingInterval) clearInterval(statusPollingInterval);
+        }
+
+        async function fetchLogs() {
+            if (!currentDetectionId) return;
+            try {
+                const response = await fetch(`/get-logs/${currentDetectionId}`);
+                const result = await response.json();
+                if (result.success) {
+                    updateLogs(result.logs);
+                }
+            } catch (error) {
+                console.error('获取日志失败', error);
+            }
+        }
+
+        async function fetchStatus() {
+            if (!currentDetectionId) return;
+            try {
+                const response = await fetch(`/get-detection-status/${currentDetectionId}`);
+                const result = await response.json();
+                if (result.success) {
+                    updateStatus(result.status, result.result_path, result.progress);
+                }
+            } catch (error) {
+                console.error('获取状态失败', error);
+            }
+        }
+
+        function updateLogs(logs) {
+            logContainer.innerHTML = '';
+            logs.forEach(log => {
+                const entry = document.createElement('div');
+                entry.className = `log-entry log-${log.type}`;
+                entry.innerHTML = `<span class="log-time">[${log.timestamp}]</span><span class="log-message">${log.message}</span>`;
+                logContainer.appendChild(entry);
+            });
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function updateStatus(status, resultPath, progress) {
+            // 更新状态信息面板
+            document.getElementById('statusInfo').style.display = 'block';
+            document.getElementById('detectStatus').textContent = status;
+            document.getElementById('resultPathDisplay').textContent = resultPath || '-';
+
+            if (status === 'completed') {
+                startBtn.disabled = false;
+                startBtn.textContent = '▶️ 开始检测';
+                stopBtn.disabled = true;
+                viewResultBtn.disabled = false;
+                document.getElementById('progressFill').style.width = '100%';
+                document.getElementById('progressPercent').textContent = '100%';
+                stopPolling();
+
+                if (resultPath) {
+                    addLog('检测完成，正在加载结果视频...', 'info');
+                    const videoUrl = '/result-video/' + currentDetectionId;
+                    const videoEl = document.getElementById('resultVideo');
+                    videoEl.src = videoUrl;
+                    videoEl.classList.add('active');
+                    document.getElementById('resultPlaceholder').style.display = 'none';
+                    addLog('结果视频 URL: ' + videoUrl, 'success');
+
+                    videoEl.onerror = function() {
+                        addLog('视频加载失败，请检查: ' + videoUrl, 'error');
+                        addLog('诊断: 访问 /api/debug-result/' + currentDetectionId + ' 查看详情', 'warning');
+                    };
+                    videoEl.onloadeddata = function() {
+                        addLog('视频加载成功，可以播放', 'success');
+                    };
+
+                    // 获取检测统计
+                    fetch('/detection-stats/' + currentDetectionId).then(r => r.json()).then(data => {
+                        if (data.success && data.stats) {
+                            document.getElementById('resultStats').style.display = 'block';
+                            const map = {
+                                'electronic_device': 'statElectronic',
+                                'paper': 'statPaper',
+                                'peeking': 'statPeeking',
+                                'else': 'statElse',
+                                'whispering': 'statWhisper',
+                                'special_signals': 'statSignal',
+                            };
+                            for (const [cls, id] of Object.entries(map)) {
+                                const el = document.getElementById(id);
+                                if (el) el.textContent = data.stats[cls] || 0;
+                            }
+                            addLog('📈 统计已更新', 'success');
+                        }
+                    }).catch(e => console.error('获取统计失败', e));
+                }
+            } else if (status === 'error') {
+                startBtn.disabled = false;
+                startBtn.textContent = '▶️ 重新检测';
+                stopBtn.disabled = true;
+                stopPolling();
+                showAlert('检测失败，请查看系统日志了解详细原因', 'error');
+                addLog('检测失败！请检查：1) 模型文件是否存在 2) 视频格式是否正确', 'error');
+                addLog('诊断: 访问 /api/debug-result/' + currentDetectionId + ' 查看详情', 'warning');
+            } else if (status === 'stopped') {
+                startBtn.disabled = false;
+                startBtn.textContent = '▶️ 开始检测';
+                stopBtn.disabled = true;
+                stopPolling();
+                showAlert('检测已手动停止', 'warning');
+            } else if (status === 'running') {
+                if (progress !== undefined) {
+                    document.getElementById('progressFill').style.width = progress + '%';
+                    document.getElementById('progressPercent').textContent = progress + '%';
+                }
+            }
+        }
+
+        function addLog(message, type) {
+            const time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.innerHTML = `<span class="log-time">[${time}]</span><span class="log-message">${message}</span>`;
+            logContainer.appendChild(entry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function clearLogs() {
+            logContainer.innerHTML = '<div class="log-entry log-info"><span class="log-time">[--:--:--]</span><span class="log-message">日志已清空</span></div>';
+        }
+
+        function showAlert(message, type) {
+            alertMessage.textContent = message;
+            alertMessage.className = `alert alert-${type}`;
+            alertMessage.style.display = 'block';
+            setTimeout(() => {
+                alertMessage.style.display = 'none';
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

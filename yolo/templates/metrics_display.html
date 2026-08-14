@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>指标展示 - YOLO智能检测系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="main-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>🎯 YOLO检测</h2>
+                <p>智能目标检测系统</p>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="{{ url_for('dashboard') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="14" width="7" height="7"></rect>
+                        <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
+                    仪表盘
+                </a></li>
+                <li><a href="{{ url_for('video_detection') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                        <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                    </svg>
+                    视频识别
+                </a></li>
+                <li><a href="{{ url_for('detection_history') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    检测历史
+                </a></li>
+                <li><a href="{{ url_for('model_management') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                        <path d="M2 17l10 5 10-5"></path>
+                        <path d="M2 12l10 5 10-5"></path>
+                    </svg>
+                    模型管理
+                </a></li>
+                <li><a href="{{ url_for('metrics_display') }}" class="active">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    指标展示
+                </a></li>
+            </ul>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <p class="username">{{ username }}</p>
+                    <p class="role">管理员</p>
+                </div>
+                <a href="{{ url_for('logout') }}" class="btn-logout">退出登录</a>
+            </div>
+        </aside>
+        
+        <main class="content-area">
+            <div class="page-header">
+                <h1>📈 指标展示</h1>
+                <p>查看模型训练过程中的各项指标</p>
+            </div>
+            
+            {% if metrics.has_results %}
+            <div class="metrics-grid">
+                {% if metrics.results.metrics_mAP50 %}
+                <div class="metric-card">
+                    <div class="value">{{ "%.2f"|format(metrics.results.metrics_mAP50|float * 100) }}%</div>
+                    <div class="label">mAP@0.5</div>
+                </div>
+                {% endif %}
+                
+                {% if metrics.results.metrics_mAP5095 %}
+                <div class="metric-card">
+                    <div class="value">{{ "%.2f"|format(metrics.results.metrics_mAP5095|float * 100) }}%</div>
+                    <div class="label">mAP@0.5:0.95</div>
+                </div>
+                {% endif %}
+                
+                {% if metrics.results.metrics_precision %}
+                <div class="metric-card">
+                    <div class="value">{{ "%.2f"|format(metrics.results.metrics_precision|float * 100) }}%</div>
+                    <div class="label">精确率 (Precision)</div>
+                </div>
+                {% endif %}
+                
+                {% if metrics.results.metrics_recall %}
+                <div class="metric-card">
+                    <div class="value">{{ "%.2f"|format(metrics.results.metrics_recall|float * 100) }}%</div>
+                    <div class="label">召回率 (Recall)</div>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h2>📊 详细指标</h2>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>指标</th>
+                                <th>数值</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if metrics.results.epoch %}
+                            <tr><td>训练轮次 (Epoch)</td><td>{{ metrics.results.epoch }}</td></tr>
+                            {% endif %}
+                            {% if metrics.results.train_box_loss %}
+                            <tr><td>训练 Box Loss</td><td>{{ metrics.results.train_box_loss }}</td></tr>
+                            {% endif %}
+                            {% if metrics.results.train_obj_loss %}
+                            <tr><td>训练 Object Loss</td><td>{{ metrics.results.train_obj_loss }}</td></tr>
+                            {% endif %}
+                            {% if metrics.results.train_cls_loss %}
+                            <tr><td>训练 Class Loss</td><td>{{ metrics.results.train_cls_loss }}</td></tr>
+                            {% endif %}
+                            {% if metrics.results.val_box_loss %}
+                            <tr><td>验证 Box Loss</td><td>{{ metrics.results.val_box_loss }}</td></tr>
+                            {% endif %}
+                            {% if metrics.results.val_obj_loss %}
+                            <tr><td>验证 Object Loss</td><td>{{ metrics.results.val_obj_loss }}</td></tr>
+                            {% endif %}
+                            {% if metrics.results.val_cls_loss %}
+                            <tr><td>验证 Class Loss</td><td>{{ metrics.results.val_cls_loss }}</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            {% if metrics.charts %}
+            <div class="card">
+                <div class="card-header">
+                    <h2>📉 训练图表</h2>
+                </div>
+                <div class="charts-grid">
+                    {% for chart in metrics.charts %}
+                    <div class="chart-card">
+                        <h3 style="color: #00ffff; margin-bottom: 15px; font-size: 16px;">{{ chart.replace('.png', '').replace('_', ' ') }}</h3>
+                        <img src="{{ url_for('serve_train_image', filename=chart) }}" alt="{{ chart }}">
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+            {% else %}
+            <div class="card">
+                <div style="text-align: center; padding: 80px 20px; color: #64748b;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 100px; height: 100px; margin-bottom: 25px; opacity: 0.3;">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    <p style="font-size: 18px; margin-bottom: 10px;">未找到训练结果</p>
+                    <p>训练结果目录 (runs/train/exp) 中没有找到数据</p>
+                </div>
+            </div>
+            {% endif %}
+        </main>
+    </div>
+</body>
+</html>

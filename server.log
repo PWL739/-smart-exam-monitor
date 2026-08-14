@@ -1,0 +1,64 @@
+[2026-05-19 15:35:46] INFO Æô¶¯ YOLO ¼ì²âÏµÍ³ (debug=False, port=5000)
+ * Serving Flask app 'app'
+ * Debug mode: off
+[2026-05-19 15:35:46] INFO [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://172.20.10.4:5000
+[2026-05-19 15:35:46] INFO [33mPress CTRL+C to quit[0m
+[2026-05-19 15:36:28] INFO 172.20.10.4 - - [19/May/2026 15:36:28] "GET /video-detection HTTP/1.1" 200 -
+[2026-05-19 15:36:28] INFO 172.20.10.4 - - [19/May/2026 15:36:28] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
+[2026-05-19 15:36:37] INFO ÎÄ¼þÉÏ´«³É¹¦: 12s.mp4 (detection_id=8)
+[2026-05-19 15:36:37] INFO 172.20.10.4 - - [19/May/2026 15:36:37] "POST /upload-video HTTP/1.1" 200 -
+[2026-05-19 15:36:37] INFO 172.20.10.4 - - [19/May/2026 15:36:37] "POST /start-detection/8 HTTP/1.1" 200 -
+[2026-05-19 15:36:37] INFO Ê¹ÓÃ×Ô¶¨Òå¿¼ÊÔ×÷±×¼ì²âÄ£ÐÍ
+[2026-05-19 15:36:37] INFO Ê¹ÓÃÄ£ÐÍ: C:\Users\perry\Desktop\yolo\yolo\runs\train\exp2\weights\best.pt
+[2026-05-19 15:36:37] INFO ÖÃÐÅ¶È: 0.25, Ä£Ê½: fast, ÌøÖ¡: 3
+[2026-05-19 15:36:38] INFO 172.20.10.4 - - [19/May/2026 15:36:38] "GET /get-logs/8 HTTP/1.1" 200 -
+[2026-05-19 15:36:39] INFO 172.20.10.4 - - [19/May/2026 15:36:39] "GET /get-detection-status/8 HTTP/1.1" 200 -
+[2026-05-19 15:36:39] INFO 172.20.10.4 - - [19/May/2026 15:36:39] "GET /get-logs/8 HTTP/1.1" 200 -
+[2026-05-19 15:36:40] INFO 172.20.10.4 - - [19/May/2026 15:36:40] "GET /get-logs/8 HTTP/1.1" 200 -
+[2026-05-19 15:36:40] INFO Î´¼ì²âµ½ GPU£¬Ê¹ÓÃ CPU
+[2026-05-19 15:36:40] INFO Ö´ÐÐÃüÁî: C:\Users\perry\AppData\Local\Programs\Python\Python311\python.exe C:\Users\perry\Desktop\yolo\yolo\detect.py --weights C:\Users\perry\Desktop\yolo\yolo\runs\train\exp2\weights\best.pt --source C:\Users\perry\Desktop\yolo\yolo\uploads\20260519_153637_12s.mp4 --conf-thres 0.25 --img-size 320 --vid-stride 3 --line-thickness 2 --device cpu --exist-ok --name exp
+[2026-05-19 15:36:41] INFO 172.20.10.4 - - [19/May/2026 15:36:41] "GET /get-logs/8 HTTP/1.1" 200 -
+[2026-05-19 15:36:41] INFO 172.20.10.4 - - [19/May/2026 15:36:41] "GET /get-detection-status/8 HTTP/1.1" 200 -
+[2026-05-19 15:36:42] INFO 172.20.10.4 - - [19/May/2026 15:36:42] "GET /get-logs/8 HTTP/1.1" 200 -
+[2026-05-19 15:36:43] INFO [YOLO] Traceback (most recent call last):
+[2026-05-19 15:36:43] INFO [YOLO] File "C:\Users\perry\Desktop\yolo\yolo\detect.py", line 49, in <module>
+[2026-05-19 15:36:43] INFO [YOLO] from models.common import DetectMultiBackend
+[2026-05-19 15:36:43] INFO [YOLO] File "C:\Users\perry\Desktop\yolo\yolo\models\common.py", line 18, in <module>
+[2026-05-19 15:36:43] INFO [YOLO] import pandas as pd
+[2026-05-19 15:36:43] INFO [YOLO] File "C:\Users\perry\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\__init__.py", line 22, in <module>
+[2026-05-19 15:36:43] INFO [YOLO] from pandas.compat import is_numpy_dev as _is_numpy_dev  # pyright: ignore # noqa:F401
+[2026-05-19 15:36:43] INFO [YOLO] ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[2026-05-19 15:36:43] INFO [YOLO] File "C:\Users\perry\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\compat\__init__.py", line 25, in <module>
+[2026-05-19 15:36:43] INFO [YOLO] from pandas.compat.numpy import (
+[2026-05-19 15:36:43] INFO [YOLO] File "C:\Users\perry\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\compat\numpy\__init__.py", line 4, in <module>
+[2026-05-19 15:36:43] INFO [YOLO] from pandas.util.version import Version
+[2026-05-19 15:36:43] INFO [YOLO] File "C:\Users\perry\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\util\__init__.py", line 2, in <module>
+[2026-05-19 15:36:43] INFO [YOLO] from pandas.util._decorators import (  # noqa:F401
+[2026-05-19 15:36:43] INFO [YOLO] File "C:\Users\perry\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\util\_decorators.py", line 14, in <module>
+[2026-05-19 15:36:43] INFO [YOLO] from pandas._libs.properties import cache_readonly
+[2026-05-19 15:36:43] INFO [YOLO] File "C:\Users\perry\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\_libs\__init__.py", line 13, in <module>
+[2026-05-19 15:36:43] INFO [YOLO] from pandas._libs.interval import Interval
+[2026-05-19 15:36:43] INFO [YOLO] File "pandas\_libs\interval.pyx", line 1, in init pandas._libs.interval
+[2026-05-19 15:36:43] INFO [YOLO] ValueError: numpy.dtype size changed, may indicate binary incompatibility. Expected 96 from C header, got 88 from PyObject
+[2026-05-19 15:36:43] ERROR ¼ì²âÊ§°Ü£¬ÍË³öÂë: 1
+[2026-05-19 15:36:43] INFO 172.20.10.4 - - [19/May/2026 15:36:43] "GET /get-logs/8 HTTP/1.1" 200 -
+[2026-05-19 15:36:43] INFO 172.20.10.4 - - [19/May/2026 15:36:43] "GET /get-detection-status/8 HTTP/1.1" 200 -
+[2026-05-19 15:38:25] INFO 172.20.10.4 - - [19/May/2026 15:38:25] "GET /detection-history HTTP/1.1" 200 -
+[2026-05-19 15:38:25] INFO 172.20.10.4 - - [19/May/2026 15:38:25] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
+[2026-05-19 15:38:30] INFO Ìá¹©½á¹ûÊÓÆµ: C:\Users\perry\Desktop\yolo\yolo\runs\detect\exp\20260519_150616_12s.mp4
+[2026-05-19 15:38:30] INFO 172.20.10.4 - - [19/May/2026 15:38:30] "[35m[1mGET /result-video/7 HTTP/1.1[0m" 206 -
+[2026-05-19 15:38:30] INFO Ìá¹©½á¹ûÊÓÆµ: C:\Users\perry\Desktop\yolo\yolo\runs\detect\exp\20260519_150616_12s.mp4
+[2026-05-19 15:38:30] INFO 172.20.10.4 - - [19/May/2026 15:38:30] "GET /result-video/7 HTTP/1.1" 200 -
+[2026-05-19 15:38:30] INFO Ìá¹©½á¹ûÊÓÆµ: C:\Users\perry\Desktop\yolo\yolo\runs\detect\exp\20260519_150616_12s.mp4
+[2026-05-19 15:38:30] INFO 172.20.10.4 - - [19/May/2026 15:38:30] "[35m[1mGET /result-video/7 HTTP/1.1[0m" 206 -
+[2026-05-19 15:38:30] INFO Ìá¹©½á¹ûÊÓÆµ: C:\Users\perry\Desktop\yolo\yolo\runs\detect\exp\20260519_150616_12s.mp4
+[2026-05-19 15:38:30] INFO 172.20.10.4 - - [19/May/2026 15:38:30] "[35m[1mGET /result-video/7 HTTP/1.1[0m" 206 -
+[2026-05-19 15:39:10] INFO 172.20.10.4 - - [19/May/2026 15:39:10] "GET /video-detection HTTP/1.1" 200 -
+[2026-05-19 15:39:10] INFO 172.20.10.4 - - [19/May/2026 15:39:10] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
+[2026-05-20 14:32:20] INFO 127.0.0.1 - - [20/May/2026 14:32:20] "GET /get-detection-status/8 HTTP/1.1" 200 -
+[2026-05-20 14:32:22] INFO 127.0.0.1 - - [20/May/2026 14:32:22] "GET /get-detection-status/8 HTTP/1.1" 200 -
+[2026-05-20 14:32:24] INFO 127.0.0.1 - - [20/May/2026 14:32:24] "GET /get-detection-status/8 HTTP/1.1" 200 -
+[2026-05-20 14:32:26] INFO 127.0.0.1 - - [20/May/2026 14:32:26] "GET /get-detection-status/8 HTTP/1.1" 200 -

@@ -1,0 +1,7 @@
+# 训练数据集路径
+train: ./dataset/train
+# 验证数据集路径
+val: ./dataset/train
+# 类别数量
+nc: 6  # 类别数量，根据实际情况修改
+names: ['electronic_device', 'paper_documents', 'peeking', 'else', 'whispering', 'special_signal']  # 类别名称，根据实际情况修改py

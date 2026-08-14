@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>考试作弊智能检测 · 离线版（浏览器内真实检测）</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI','Microsoft YaHei',sans-serif;background:#070b14;color:#e2e8f0;min-height:100vh}
+  .wrap{max-width:1000px;margin:0 auto;padding:26px}
+  .hdr{text-align:center;margin-bottom:22px}
+  .hdr h1{font-size:24px;color:#00ffff}
+  .hdr p{color:#94a3b8;margin-top:6px;font-size:13px}
+  .card{background:#0d1322;border:1px solid rgba(0,255,255,.15);border-radius:16px;padding:20px;margin-bottom:20px}
+  .card h2{font-size:16px;margin-bottom:14px;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center}
+  .badge{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700}
+  .badge.warn{background:#f59e0b22;color:#fcd34d;border:1px solid #f59e0b55}
+  .badge.ok{background:#10b98122;color:#6ee7b7;border:1px solid #10b98155}
+  .drop{border:2px dashed rgba(0,255,255,.3);border-radius:12px;padding:30px;text-align:center;cursor:pointer;transition:.2s}
+  .drop:hover,.drop.over{background:rgba(0,255,255,.06);border-color:#00ffff}
+  .drop p{color:#94a3b8;font-size:14px;margin:6px 0}
+  .btn{padding:11px 22px;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;transition:.2s}
+  .btn-primary{background:linear-gradient(90deg,#00ffff,#3b82f6);color:#04121e}
+  .btn-primary:disabled{opacity:.45;cursor:not-allowed}
+  .btn-ghost{background:rgba(0,255,255,.1);border:1px solid rgba(0,255,255,.3);color:#00ffff}
+  .btn-ghost:disabled{opacity:.4;cursor:not-allowed}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .params{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:16px}
+  label{display:block;color:#94a3b8;font-size:13px;margin-bottom:8px}
+  input[type=range]{width:100%}
+  select{width:100%;padding:9px;background:#0a0f1c;color:#e2e8f0;border:1px solid rgba(0,255,255,.2);border-radius:8px}
+  .val{color:#00ffff;font-weight:700}
+  .progress{height:10px;background:rgba(255,255,255,.07);border-radius:6px;overflow:hidden;margin-top:6px}
+  .progress > div{height:100%;width:0;background:linear-gradient(90deg,#00ffff,#3b82f6);transition:.2s}
+  .stage{position:relative;border-radius:12px;overflow:hidden;background:#000;line-height:0}
+  #video{width:100%;max-height:460px;display:block}
+  #overlay{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
+  .stat{background:rgba(0,255,255,.05);border:1px solid rgba(0,255,255,.15);border-radius:12px;padding:16px;text-align:center}
+  .stat .n{font-size:30px;font-weight:800;color:#00ffff}
+  .stat .l{font-size:12px;color:#94a3b8;margin-top:5px}
+  .crow{display:grid;grid-template-columns:150px 1fr 50px 90px;align-items:center;gap:12px;margin:9px 0}
+  .cname{font-weight:600;font-size:14px}
+  .cname small{color:#64748b;font-weight:400;margin-left:4px}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+  .track{background:rgba(255,255,255,.06);border-radius:8px;height:15px;overflow:hidden}
+  .fill{height:100%;border-radius:8px}
+  .cnt{text-align:right;color:#00ffff;font-weight:700}
+  .conf{text-align:right;color:#64748b;font-size:12px}
+  .log{background:#070b14;border:1px solid rgba(0,255,255,.15);border-radius:10px;padding:12px;max-height:160px;overflow:auto;font-family:Consolas,monospace;font-size:12.5px}
+  .log div{padding:2px 0}
+  .i{color:#93c5fd}.s{color:#6ee7b7}.e{color:#fca5a5}.muted{color:#64748b}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <h1>🎯 考试作弊智能检测 · 离线版</h1>
+    <p>双击即可运行，无需安装 Python、无需启动服务 — 检测在你的浏览器内真实运行</p>
+  </div>
+
+  <div class="card">
+    <h2>① 选择视频 <span id="modelBadge" class="badge warn">模型加载中…</span></h2>
+    <div class="drop" id="drop">
+      <p style="font-size:30px">⬆️</p>
+      <p>拖拽视频到这里，或点击选择文件</p>
+      <p class="muted">支持 MP4 / WebM / MOV 等浏览器可播放的视频格式</p>
+      <input type="file" id="file" accept="video/*" class="hidden">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>② 检测参数</h2>
+    <div class="params">
+      <div>
+        <label>置信度阈值：<span class="val" id="confV">0.25</span></label>
+        <input type="range" id="conf" min="5" max="80" value="25">
+      </div>
+      <div>
+        <label>采样密度（越密越准越慢）</label>
+        <select id="sample">
+          <option value="0.6">稀疏 · 每 0.6 秒一帧（最快）</option>
+          <option value="0.35" selected>标准 · 每 0.35 秒一帧</option>
+          <option value="0.15">密集 · 每 0.15 秒一帧（最准）</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn btn-primary" id="run" disabled>▶️ 开始检测</button>
+      <button class="btn btn-ghost" id="stop" disabled>⏹️ 停止</button>
+      <span id="progText" class="muted" style="font-size:13px"></span>
+    </div>
+    <div class="progress"><div id="progBar"></div></div>
+  </div>
+
+  <div class="card hidden" id="summaryCard">
+    <h2>③ 检测结果统计 <span id="riskBadge" class="badge"></span></h2>
+    <div class="stats">
+      <div class="stat"><div class="n" id="sTotal">0</div><div class="l">检测目标总数</div></div>
+      <div class="stat"><div class="n" id="sCls">0</div><div class="l">涉及行为类别</div></div>
+      <div class="stat"><div class="n" id="sRisk">无</div><div class="l">综合风险等级</div></div>
+    </div>
+    <div id="clsList"></div>
+  </div>
+
+  <div class="card">
+    <h2>④ 检测视频（带标签 · 可播放）</h2>
+    <div class="stage" id="stage">
+      <video id="video" controls playsinline muted></video>
+      <canvas id="overlay"></canvas>
+    </div>
+    <p class="muted" style="font-size:12px;margin-top:10px">提示：检测完成后点击播放，画面上的彩色框与中文标签即为模型识别出的作弊行为。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑤ 运行日志</h2>
+    <div class="log" id="log"><div class="muted">[--:--:--] 等待模型加载…</div></div>
+  </div>
+</div>
+
+<!-- onnxruntime-web（离线版会被内联） -->
+<script src="./assets/ort.min.js"></script>
+<script>
+/* ===== 配置 ===== */
+const IMGSZ = 416;
+const NC = 6;
+const CLASSES = [
+  {en:'electronic_device', cn:'电子设备', risk:'high',   color:'#ef4444'},
+  {en:'paper_documents',   cn:'纸质资料', risk:'high',   color:'#f97316'},
+  {en:'peeking',           cn:'偷看他人', risk:'medium', color:'#f59e0b'},
+  {en:'else',              cn:'其他异常', risk:'low',    color:'#10b981'},
+  {en:'whispering',        cn:'交头接耳', risk:'medium', color:'#eab308'},
+  {en:'special_signal',    cn:'特殊手势', risk:'high',   color:'#a855f7'},
+];
+const RISK_TEXT={none:'无风险',low:'低风险',medium:'中风险',high:'高风险'};
+const RISK_W={high:3,medium:2,low:1};
+
+/* ===== DOM ===== */
+const $=id=>document.getElementById(id);
+const log=(m,t='i')=>{const d=document.createElement('div');d.className=t;
+  d.textContent='['+new Date().toLocaleTimeString('zh-CN')+'] '+m;$('log').appendChild(d);$('log').scrollTop=1e9;};
+
+let session=null, videoFile=null, processing=false, stopReq=false;
+let frameDets=[];  // [{t, dets:[{x1,y1,x2,y2,score,cls}]}]
+
+/* ===== 模型加载 ===== */
+async function loadModel(){
+  try{
+    ort.env.wasm.numThreads=1; ort.env.wasm.simd=true; ort.env.wasm.proxy=false;
+    ort.env.wasm.wasmPaths = window.EMBEDDED_WASM ? {'ort-wasm-simd.wasm':window.EMBEDDED_WASM} : './assets/';
+    const modelSrc = window.EMBEDDED_MODEL || './assets/best.onnx';
+    log('正在加载检测模型…');
+    session=await ort.InferenceSession.create(modelSrc,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
+    $('modelBadge').textContent='模型已就绪 ✓'; $('modelBadge').className='badge ok';
+    log('模型加载完成，可以开始检测。','s');
+    if(videoFile) $('run').disabled=false;
+  }catch(e){
+    $('modelBadge').textContent='模型加载失败'; $('modelBadge').className='badge warn';
+    log('模型加载失败：'+e.message,'e'); console.error(e);
+  }
+}
+
+/* ===== 文件选择 ===== */
+const drop=$('drop'), fileInput=$('file');
+drop.addEventListener('click',()=>fileInput.click());
+['dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>{if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0]);});
+fileInput.addEventListener('change',e=>{if(e.target.files[0])handleFile(e.target.files[0]);});
+
+function handleFile(f){
+  videoFile=f;
+  $('video').src=URL.createObjectURL(f);
+  $('summaryCard').classList.add('hidden');
+  frameDets=[]; clearOverlay();
+  log('已选择视频：'+f.name,'i');
+  if(session) $('run').disabled=false;
+}
+
+/* ===== 预处理：letterbox 到 416×416 ===== */
+const preCanvas=document.createElement('canvas'); preCanvas.width=IMGSZ; preCanvas.height=IMGSZ;
+const preCtx=preCanvas.getContext('2d',{willReadFrequently:true});
+function preprocess(video){
+  const vw=video.videoWidth, vh=video.videoHeight;
+  const gain=Math.min(IMGSZ/vw, IMGSZ/vh);
+  const nw=Math.round(vw*gain), nh=Math.round(vh*gain);
+  const padX=(IMGSZ-nw)/2, padY=(IMGSZ-nh)/2;
+  preCtx.fillStyle='rgb(114,114,114)'; preCtx.fillRect(0,0,IMGSZ,IMGSZ);
+  preCtx.drawImage(video,padX,padY,nw,nh);
+  const img=preCtx.getImageData(0,0,IMGSZ,IMGSZ).data;
+  const f=new Float32Array(3*IMGSZ*IMGSZ), area=IMGSZ*IMGSZ;
+  for(let i=0;i<area;i++){
+    f[i]=img[i*4]/255; f[i+area]=img[i*4+1]/255; f[i+2*area]=img[i*4+2]/255;
+  }
+  return {tensor:new ort.Tensor('float32',f,[1,3,IMGSZ,IMGSZ]), gain, padX, padY, vw, vh};
+}
+
+/* ===== 后处理：阈值过滤 + 类别感知 NMS ===== */
+function postprocess(out, meta, confThres){
+  const data=out.data, n=out.dims[1], step=out.dims[2]; // step=11
+  const boxes=[];
+  for(let i=0;i<n;i++){
+    const o=i*step, obj=data[o+4];
+    if(obj<confThres*0.5) continue;
+    let best=0,bi=0;
+    for(let c=0;c<NC;c++){const s=data[o+5+c]; if(s>best){best=s;bi=c;}}
+    const score=obj*best;
+    if(score<confThres) continue;
+    const cx=data[o],cy=data[o+1],w=data[o+2],h=data[o+3];
+    let x1=(cx-w/2-meta.padX)/meta.gain, y1=(cy-h/2-meta.padY)/meta.gain;
+    let x2=(cx+w/2-meta.padX)/meta.gain, y2=(cy+h/2-meta.padY)/meta.gain;
+    x1=Math.max(0,Math.min(meta.vw,x1)); y1=Math.max(0,Math.min(meta.vh,y1));
+    x2=Math.max(0,Math.min(meta.vw,x2)); y2=Math.max(0,Math.min(meta.vh,y2));
+    boxes.push({x1,y1,x2,y2,score,cls:bi});
+  }
+  return nms(boxes,0.45);
+}
+function iou(a,b){
+  const xx1=Math.max(a.x1,b.x1),yy1=Math.max(a.y1,b.y1),xx2=Math.min(a.x2,b.x2),yy2=Math.min(a.y2,b.y2);
+  const w=Math.max(0,xx2-xx1),h=Math.max(0,yy2-yy1),inter=w*h;
+  const areaA=(a.x2-a.x1)*(a.y2-a.y1),areaB=(b.x2-b.x1)*(b.y2-b.y1);
+  return inter/(areaA+areaB-inter+1e-6);
+}
+function nms(boxes,thr){
+  boxes.sort((a,b)=>b.score-a.score);
+  const keep=[];
+  while(boxes.length){
+    const m=boxes.shift(); keep.push(m);
+    boxes=boxes.filter(b=>!(b.cls===m.cls && iou(m,b)>thr));
+  }
+  return keep;
+}
+
+/* ===== 推理单帧 ===== */
+async function infer(video, confThres){
+  const meta=preprocess(video);
+  const out=await session.run({images:meta.tensor});
+  return postprocess(out.output||out[Object.keys(out)[0]], meta, confThres);
+}
+
+/* ===== 主流程：逐帧采样检测 ===== */
+function seek(video,t){return new Promise(res=>{
+  const h=()=>{video.removeEventListener('seeked',h);res();};
+  video.addEventListener('seeked',h); video.currentTime=t;
+});}
+
+$('run').addEventListener('click',async()=>{
+  if(!session||!videoFile||processing) return;
+  const video=$('video');
+  if(!video.duration||isNaN(video.duration)){log('视频尚未就绪，请稍候重试','e');return;}
+  processing=true; stopReq=false;
+  $('run').disabled=true; $('stop').disabled=false;
+  $('summaryCard').classList.add('hidden'); frameDets=[];
+  const confThres=parseInt($('conf').value)/100;
+  const interval=parseFloat($('sample').value);
+  const dur=video.duration;
+  const times=[]; for(let t=0;t<dur;t+=interval) times.push(t);
+  log(`开始检测：共 ${times.length} 个采样帧，置信度阈值 ${confThres}`,'i');
+  video.pause();
+  const t0=performance.now();
+  for(let i=0;i<times.length;i++){
+    if(stopReq){log('已停止检测','i');break;}
+    await seek(video,times[i]);
+    let dets;
+    try{ dets=await infer(video,confThres); }
+    catch(e){ log('推理出错：'+e.message,'e'); break; }
+    frameDets.push({t:times[i],dets});
+    drawBoxes(dets);
+    const p=Math.round((i+1)/times.length*100);
+    $('progBar').style.width=p+'%';
+    $('progText').textContent=`处理中 ${i+1}/${times.length} 帧`;
+    await new Promise(r=>setTimeout(r,0)); // 让出 UI
+  }
+  const secs=((performance.now()-t0)/1000).toFixed(1);
+  $('stop').disabled=true; $('run').disabled=false; processing=false;
+  if(frameDets.length){
+    buildSummary();
+    log(`检测完成，用时 ${secs}s。点击播放查看带标签视频。`,'s');
+    video.currentTime=0;
+  }
+});
+$('stop').addEventListener('click',()=>{stopReq=true;});
+
+/* ===== 叠加层绘制 ===== */
+const overlay=$('overlay'), octx=overlay.getContext('2d');
+function fitOverlay(){
+  const v=$('video');
+  overlay.width=v.clientWidth; overlay.height=v.clientHeight;
+}
+function clearOverlay(){octx.clearRect(0,0,overlay.width,overlay.height);}
+function drawBoxes(dets){
+  const v=$('video'); fitOverlay();
+  const sx=v.clientWidth/(v.videoWidth||1), sy=v.clientHeight/(v.videoHeight||1);
+  clearOverlay();
+  octx.lineWidth=2; octx.font='600 14px Segoe UI, Microsoft YaHei';
+  dets.forEach(d=>{
+    const C=CLASSES[d.cls]; const x=d.x1*sx,y=d.y1*sy,w=(d.x2-d.x1)*sx,h=(d.y2-d.y1)*sy;
+    octx.strokeStyle=C.color; octx.strokeRect(x,y,w,h);
+    const label=`${C.cn} ${(d.score*100).toFixed(0)}%`;
+    const tw=octx.measureText(label).width+10;
+    octx.fillStyle=C.color; octx.fillRect(x,Math.max(0,y-20),tw,20);
+    octx.fillStyle='#04121e'; octx.fillText(label,x+5,Math.max(13,y-5));
+  });
+}
+
+/* ===== 播放时同步叠加最近采样帧的检测框 ===== */
+function nearestDets(t){
+  if(!frameDets.length) return [];
+  let lo=0,hi=frameDets.length-1,best=frameDets[0];
+  for(const fd of frameDets){ if(Math.abs(fd.t-t)<Math.abs(best.t-t)) best=fd; }
+  return best.dets;
+}
+(function syncLoop(){
+  const v=$('video');
+  function tick(){
+    if(frameDets.length && !v.paused && !v.seeking) drawBoxes(nearestDets(v.currentTime));
+    if('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(tick);
+    else requestAnimationFrame(tick);
+  }
+  if('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(tick); else requestAnimationFrame(tick);
+})();
+$('video').addEventListener('seeked',()=>{if(frameDets.length)drawBoxes(nearestDets($('video').currentTime));});
+window.addEventListener('resize',()=>{if(frameDets.length)drawBoxes(nearestDets($('video').currentTime));});
+
+/* ===== 统计汇总 ===== */
+function buildSummary(){
+  const counts={},frames={},maxc={}; let total=0,score=0;
+  frameDets.forEach(fd=>{
+    const seen=new Set();
+    fd.dets.forEach(d=>{
+      counts[d.cls]=(counts[d.cls]||0)+1; total++;
+      maxc[d.cls]=Math.max(maxc[d.cls]||0,d.score); seen.add(d.cls);
+      score+=RISK_W[CLASSES[d.cls].risk];
+    });
+    seen.forEach(c=>frames[c]=(frames[c]||0)+1);
+  });
+  const items=Object.keys(counts).map(c=>({c:+c,...CLASSES[c],count:counts[c],frames:frames[c]||0,maxc:maxc[c]||0}))
+                    .sort((a,b)=>b.count-a.count);
+  const level = score===0?'none':score<30?'low':score<100?'medium':'high';
+  $('summaryCard').classList.remove('hidden');
+  $('sTotal').textContent=total; $('sCls').textContent=items.length;
+  $('sRisk').textContent=RISK_TEXT[level];
+  const rb=$('riskBadge'); rb.textContent='综合风险：'+RISK_TEXT[level];
+  rb.className='badge '+(level==='high'||level==='medium'?'warn':'ok');
+  const list=$('clsList'); list.innerHTML='';
+  if(!items.length){list.innerHTML='<p class="muted">未检测到作弊行为目标。</p>';return;}
+  const mx=Math.max(...items.map(i=>i.count),1);
+  items.forEach(it=>{
+    const pct=Math.round(it.count/mx*100);
+    const row=document.createElement('div'); row.className='crow';
+    row.innerHTML=`<div class="cname"><span class="dot" style="background:${it.color}"></span>${it.cn}<small>${it.en}</small></div>`+
+      `<div class="track"><div class="fill" style="width:${pct}%;background:linear-gradient(90deg,${it.color},#3b82f6)"></div></div>`+
+      `<div class="cnt">${it.count}</div><div class="conf">置信 ${(it.maxc*100).toFixed(0)}%</div>`;
+    list.appendChild(row);
+  });
+}
+
+/* ===== 参数联动 + 启动 ===== */
+$('conf').addEventListener('input',e=>$('confV').textContent=(e.target.value/100).toFixed(2));
+$('video').addEventListener('loadedmetadata',fitOverlay);
+loadModel();
+</script>
+</body>
+</html>
